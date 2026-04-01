@@ -25,7 +25,7 @@ class detalle_pedidoOut(BaseModel):
     cantidad: int | None = Field(default=None, gt=0)
     precio_unitario: float | None = Field(default=None, gt=0)
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class detalle_pedidoList(BaseModel):

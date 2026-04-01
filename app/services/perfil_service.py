@@ -1,63 +1,100 @@
+from uuid import UUID
 
-
-from uuid import UUID  #uuis es un identificador único universal, se utiliza para identificar de manera única un producto en la base de datos
-from datetime import date
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from fastapi.encoders import jsonable_encoder
-from app.core.supabase_client import get_supabase_client
-from app.core.config import config
 from postgrest import CountMethod
+
+from app.core.supabase_client import get_supabase_client
+
 
 def _table():
     sb = get_supabase_client()
     return sb.table("perfiles")
 
-def list_perfil(skip: int = 0, limit: int = 100):
-    
+
+def list_perfil(skip: int = 0, limit: int = 100) -> dict:
     try:
-        res=_table().select("*", count=CountMethod.exact).range(skip, skip + limit - 1).execute()
+        res = _table().select("*", count=CountMethod.exact).range(skip, skip + limit - 1).execute()
         return {"items": res.data or [], "total": res.count or 0}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error al mostar los registros{e}")
-    
-def get_perfil(perfil_id: UUID):
-    try:
-        res=_table().select("*").eq("id", str(perfil_id)).execute()
-        if not res.data:
-            raise HTTPException(status_code=404, detail="perfil no encontrado")
-        return res.data[0] if res.data else None
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error al obtener el perfil{e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al mostrar los perfiles: {e}",
+        )
 
-def create_perfil(datos: dict):
+
+def get_perfil(perfil_id: UUID) -> dict:
+    try:
+        res = _table().select("*").eq("id", str(perfil_id)).execute()
+        if not res.data:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="perfil no encontrado")
+        return res.data[0]
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al obtener el perfil: {e}",
+        )
+
+
+def create_perfil(datos: dict) -> dict:
     try:
         if not datos:
-            raise HTTPException(status_code=500, detail=f"Error al crear el perfil")
-        datos=jsonable_encoder(datos)
-        res=_table().insert(jsonable_encoder(datos)).execute()
-        return res.data[0] if res.data else None
-    
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error al crear el perfil")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Datos de perfil requeridos",
+            )
 
-def update_perfil(perfil_id: UUID, datos: dict):
-    try:
-        if not datos:
-            raise HTTPException(status_code=500, detail=f"Error al actualizar el perfil")
-        datos=jsonable_encoder(datos)
-        res=_table().update(jsonable_encoder(datos)).eq("id", str(perfil_id)).execute()
+        payload = jsonable_encoder(datos)
+        res = _table().insert(payload).execute()
         if not res.data:
-            raise HTTPException(status_code=404, detail="perfil no encontrado")
-        return res.data[0] if res.data else None
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="No fue posible crear el perfil",
+            )
+        return res.data[0]
+    except HTTPException:
+        raise
     except Exception as e:
-         raise HTTPException(status_code=500, detail=f"Error al actualizar el perfil")
-    
-    
-def delete_perfil(perfil_id: UUID):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al crear el perfil: {e}",
+        )
+
+
+def update_perfil(perfil_id: UUID, datos: dict) -> dict:
     try:
-        res=_table().delete().eq("id", str(perfil_id)).execute()
+        payload = {key: value for key, value in jsonable_encoder(datos).items() if value is not None and key != "id"}
+        if not payload:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Datos de actualización requeridos",
+            )
+
+        res = _table().update(payload).eq("id", str(perfil_id)).execute()
         if not res.data:
-            raise HTTPException(status_code=404, detail="perfil no encontrado")
-        return res.data[0] if res.data else None
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="perfil no encontrado")
+        return res.data[0]
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error al eliminar el perfil{e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al actualizar el perfil: {e}",
+        )
+
+
+def delete_perfil(perfil_id: UUID) -> dict:
+    try:
+        res = _table().delete().eq("id", str(perfil_id)).execute()
+        if not res.data:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="perfil no encontrado")
+        return res.data[0]
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al eliminar el perfil: {e}",
+        )

@@ -3,8 +3,11 @@ from datetime import datetime
 from uuid import UUID
 
 def validar_fecha_creacion(value: datetime) -> datetime:
-    # funcion para validar que la fecha de creación no sea mayor a la fecha actual
-    if value > datetime.now():
+    # Aseguramos que ambas fechas sean 'naive' (sin zona horaria) para poder compararlas
+    now = datetime.now()
+    if value.tzinfo is not None:
+        value = value.replace(tzinfo=None)
+    if value > now:
         raise ValueError("La fecha de creación no puede ser mayor a la fecha actual.")
     return value
 
@@ -37,7 +40,7 @@ class categoriaOut(BaseModel):
 
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class categoriaList(BaseModel):

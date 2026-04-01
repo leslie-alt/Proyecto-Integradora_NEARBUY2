@@ -1,34 +1,43 @@
+from uuid import UUID
 
 from fastapi import APIRouter, Path, Query
-from uuid import UUID
-from app.models.perfil import perfilOut, perfilCreate, perfilUpdate, perfilList
-from app.services.perfil_service   import list_perfil, get_perfil, create_perfil, update_perfil, delete_perfil
 
-router = APIRouter(prefix="/perfil", tags=["perfil"])
+from app.models.perfil import PerfilListResponse, perfilCreate, perfilOut, perfilUpdate
+from app.services.perfil_service import create_perfil, delete_perfil, get_perfil, list_perfil, update_perfil
 
-@router.get("", name="listar_perfil")
-@router.get("/", name="listar_perfiles_slash")
-def listar_perfiles(
-    limit: int = Query(10, ge=1),
-    offset: int = Query(0, ge=0)
-):
-    return list_perfil(offset, limit)
+router = APIRouter(tags=["perfil"])
 
 
-@router.get("/{perfil_id}", response_model=perfilOut, name="obtener_perfil")
+@router.get("/perfil", response_model=PerfilListResponse, name="listar_perfil")
+@router.get("/perfil/", response_model=PerfilListResponse, name="listar_perfiles_slash")
+def listar_perfiles(limit: int = Query(10, ge=1), offset: int = Query(0, ge=0)):
+    return list_perfil(skip=offset, limit=limit)
+
+
+@router.get("/perfil/{perfil_id}", response_model=perfilOut, name="obtener_perfil")
 def api_get_perfil(perfil_id: UUID = Path(...)):
     return get_perfil(perfil_id)
 
-@router.post("", response_model=perfilOut, name="crear_perfil")
-@router.post("/", response_model=perfilOut, name="crear_perfil_slash")
+
+@router.post("/perfil", response_model=perfilOut, name="crear_perfil")
+@router.post("/perfil/", response_model=perfilOut, name="crear_perfil_slash")
 def api_create_perfil(body: perfilCreate):
-    return create_perfil(body.model_dump())
+    return create_perfil(body.model_dump(by_alias=False))
 
 
-@router.delete("/{perfil_id}", name="eliminar_perfil")
+@router.delete("/perfil/{perfil_id}", name="eliminar_perfil")
 def api_delete_perfil(perfil_id: UUID):
     return delete_perfil(perfil_id)
 
-@router.put("/{perfil_id}", response_model=perfilOut, name="actualizar_perfil")
+
+@router.put("/perfil/{perfil_id}", response_model=perfilOut, name="actualizar_perfil")
 def api_update_perfil(perfil_id: UUID, body: perfilUpdate):
-    return update_perfil(perfil_id, body.model_dump())
+    return update_perfil(perfil_id, body.model_dump(exclude_unset=True, by_alias=False))
+
+
+@router.patch("/perfil/{perfil_id}/rol", response_model=perfilOut, name="cambiar_rol_usuario")
+def api_change_user_role(perfil_id: UUID, rol: str = Query(..., min_length=3, max_length=50)):
+    """
+    Endpoint especializado para que un admin cambie el rol de un usuario.
+    """
+    return update_perfil(perfil_id, {"rol": rol})

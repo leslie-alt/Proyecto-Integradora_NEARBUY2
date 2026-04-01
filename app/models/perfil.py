@@ -1,56 +1,96 @@
-from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 from uuid import UUID
-from typing import Optional, List
 
-def validar_fecha_registro(value: datetime) -> datetime:
-    # funcion para validar que la fecha de registro no sea mayor a la fecha actual
-    if value > datetime.now():
-        raise ValueError("La fecha de registro no puede ser mayor a la fecha actual.")
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+def validar_fecha_registro(value: datetime | None) -> datetime | None:
+    if value is not None:
+        # Aseguramos que ambas fechas sean 'naive' (sin zona horaria) para poder compararlas
+        now = datetime.now()
+        if value.tzinfo is not None:
+            value = value.replace(tzinfo=None)
+        if value > now:
+            raise ValueError("La fecha de registro no puede ser mayor a la fecha actual.")
     return value
 
-class perfilCreate(BaseModel):
+
+class PerfilBase(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
     nombre_usuario: str = Field(min_length=3, max_length=50)
+    email: str | None = Field(default=None, max_length=100) # Opcional para el cliente
     telefono: str = Field(min_length=10, max_length=15)
-    fecha_registro: datetime = Field(default_factory=datetime.now)
     rol: str = Field(min_length=3, max_length=50)
-    contrasena: str = Field(min_length=6, alias="contraseña")
 
+class perfilCreate(PerfilBase):
+    # El ID es opcional porque lo generará Auth o el Trigger
+    id: UUID | None = Field(default=None) 
+    fecha_registro: datetime | None = Field(default_factory=datetime.now)
+    contrasena: str = Field(
+        min_length=6, 
+        validation_alias="contraseña", 
+        serialization_alias="contrasena"
+    )
 
-   
     @field_validator("fecha_registro")
     @classmethod
-    def validar_fecha_registro(cls, value: datetime) -> datetime:
+    def validar_fecha_registro_model(cls, value: datetime | None) -> datetime | None:
         return validar_fecha_registro(value)
 
 
 class perfilUpdate(BaseModel):
-    id: UUID
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: UUID | None = None
     nombre_usuario: str | None = Field(default=None, min_length=3, max_length=50)
+    email: str | None = Field(default=None, min_length=5, max_length=100) # Nuevo campo email
     telefono: str | None = Field(default=None, min_length=10, max_length=15)
     fecha_registro: datetime | None = Field(default=None)
     rol: str | None = Field(default=None, min_length=3, max_length=50)
-    contrasena: str = Field(alias="contraseña")
-    
+    contrasena: str | None = Field(default=None, min_length=6, validation_alias="contraseña", serialization_alias="contrasena")
+
     @field_validator("fecha_registro")
     @classmethod
-    def validar_fecha_registro(cls, value: datetime) -> datetime:
+    def validar_fecha_registro_model(cls, value: datetime | None) -> datetime | None:
         return validar_fecha_registro(value)
 
 
-class perfilOut(BaseModel):
+class perfilOut(PerfilBase):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
     id: UUID
-    nombre_usuario: str
-    telefono: str
     fecha_registro: datetime
-    rol: str
-    contrasena: str = Field(alias="contraseña")
-
-    class Config:
-        orm_mode = True
-        populate_by_name = True
+    contrasena: str = Field(serialization_alias="contrasena")
 
 
-class perfilList(BaseModel):
-    total: int
+class PerfilListResponse(BaseModel):
     items: list[perfilOut]
+    total: int
+
+
+class LoginIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    nombre_usuario: str = Field(min_length=3, max_length=50)
+    contrasena: str = Field(min_length=6, validation_alias="contraseña", serialization_alias="contrasena")
+
+
+class RegisterIn(perfilCreate):
+    pass
+
+
+class ForgotPasswordIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    nombre_usuario: str = Field(min_length=3, max_length=50)
+
+
+class ResetPasswordIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    token: str = Field(min_length=1)
+    nueva_contrasena: str = Field(
+        min_length=6,
+        validation_alias="new_password",
+        serialization_alias="nueva_contrasena",
+    )

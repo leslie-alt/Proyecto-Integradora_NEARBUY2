@@ -64,7 +64,7 @@ class ProductoOut(BaseModel):
     
     
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class ProductoList(BaseModel):
