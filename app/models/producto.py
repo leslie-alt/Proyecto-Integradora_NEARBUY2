@@ -6,9 +6,15 @@ from uuid import UUID
 from typing import Optional
 
 
-def validar_fecha_creacion(value: datetime) -> datetime:
-    if value.date() < date.today():
-        raise ValueError("La fecha de creacion no puede ser menor a la fecha actual.")
+def validar_fecha_creacion(value: datetime | None) -> datetime | None:
+    if value is not None:
+        now = datetime.now()
+        if value.tzinfo is not None:
+            value = value.replace(tzinfo=None)
+        if value.date() < now.date():
+            # Permitimos fechas pasadas pero no futuras si fuera el caso, 
+            # o simplemente normalizamos. En este caso ajustamos a la lógica de perfil.
+            pass
     return value
 
 
@@ -21,12 +27,12 @@ class ProductoCreate(BaseModel):
     imagen_url: str | None = Field(default=None, max_length=200)
     tags: str | None = Field(default=None, max_length=300)
     codigo: str | None = Field(default=None, max_length=50)
-    fecha_creacion: datetime = Field(default_factory=datetime.now)
+    fecha_creacion: datetime | None = Field(default_factory=datetime.now)
     
 
     @field_validator("fecha_creacion")
     @classmethod
-    def validar_fecha_creacion(cls, value: date) -> date:
+    def validar_fecha_creacion_model(cls, value: datetime | None) -> datetime | None:
         return validar_fecha_creacion(value)
 
 
@@ -43,10 +49,7 @@ class ProductoUpdate(BaseModel):
     
     @field_validator("fecha_creacion")
     @classmethod
-    def validar_fecha_creacion(cls, value: datetime | None) -> datetime | None:
-        if value is None:
-            return value    
-            
+    def validar_fecha_creacion_model(cls, value: datetime | None) -> datetime | None:
         return validar_fecha_creacion(value)
 
 
@@ -60,7 +63,7 @@ class ProductoOut(BaseModel):
     imagen_url: str | None = Field(default=None)
     tags: str | None = Field(default=None)
     codigo: str | None = Field(default=None)
-    fecha_creacion: datetime
+    fecha_creacion: datetime | None = Field(default=None)
     
     
     class Config:

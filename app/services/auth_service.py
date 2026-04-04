@@ -4,7 +4,9 @@ from app.services.perfil_service import _table
 from app.core.config import config
 import jwt
 from datetime import datetime, timedelta
-from app.core.supabase_client import get_supabase_client, get_supabase_admin_client # Importamos ambos clientes
+from app.core.supabase_client import get_supabase_client, get_supabase_admin_client
+from app.core.database import supabase
+
 
 def authenticate_user(nombre_usuario: str, contrasena: str):
     """
@@ -14,7 +16,6 @@ def authenticate_user(nombre_usuario: str, contrasena: str):
         sb = get_supabase_client()
         
         # 1. Generamos el email ficticio basado en el nombre de usuario
-        # Esto debe coincidir exactamente con la lógica del registro
         email_clean = nombre_usuario.replace(" ", "").lower()
         email = f"{email_clean}@nearbuy.com"
 
@@ -27,7 +28,10 @@ def authenticate_user(nombre_usuario: str, contrasena: str):
         if not auth_res.user:
             raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
 
-        # 3. Si el login es exitoso, obtenemos los datos del perfil de nuestra tabla
+        # 3. Obtenemos el JWT de Supabase — este es el que RLS necesita
+        supabase_jwt = auth_res.session.access_token
+
+        # 4. Obtenemos los datos del perfil de nuestra tabla
         res_perfil = _table().select("*").eq("id", str(auth_res.user.id)).execute()
         
         if not res_perfil.data:
@@ -35,7 +39,7 @@ def authenticate_user(nombre_usuario: str, contrasena: str):
             
         usuario_completo = res_perfil.data[0]
 
-        # 4. Generar JWT propio para la sesión de la app (si es necesario)
+        # 5. Generamos JWT propio de la app — sin cambios
         payload = {
             "sub": str(usuario_completo["id"]),
             "exp": datetime.utcnow() + timedelta(minutes=config.jwt_expire_minutes),
@@ -44,7 +48,8 @@ def authenticate_user(nombre_usuario: str, contrasena: str):
         token = jwt.encode(payload, config.jwt_secret_key, algorithm=config.jwt_algorithm)
 
         return {
-            "access_token": token,
+            "access_token": token,           # JWT propio — para validar sesión en la app
+            "supabase_token": supabase_jwt,  # JWT de Supabase — para operaciones con RLS
             "token_type": "bearer",
             "perfil": usuario_completo
         }
@@ -55,7 +60,6 @@ def authenticate_user(nombre_usuario: str, contrasena: str):
         if isinstance(e, HTTPException):
             raise e
         raise HTTPException(status_code=500, detail=f"Error en autenticación: {str(e)}")
-    
 
 
 def register_new_user(datos_perfil: dict):

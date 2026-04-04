@@ -26,7 +26,7 @@ app.add_middleware(
 # Registrar archivo de rutas
 app.include_router(auth_routes.router) # Agregamos la ruta de autenticación
 app.include_router(producto_routes.router)
-app.include_router(categoria_routes.router) # Se mantiene una sola vez
+app.include_router(categoria_routes.router)
 app.include_router(pedido_routes.router)
 app.include_router(perfil_routes.router)
 app.include_router(detalle_pedido.router)

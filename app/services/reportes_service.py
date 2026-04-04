@@ -1,19 +1,30 @@
+"""
+[MODIFICADO] reportes_service.py
+- FIX: Todas las consultas de ventas ahora filtran por estatus 'entregado' o 'completado'
+       para que solo cuenten como venta los pedidos que realmente se concretaron.
+- Pedidos pendientes, preparando o cancelados NO se cuentan como ventas.
+"""
+
 from datetime import date, datetime, timedelta
 from fastapi import HTTPException
-from app.core.supabase_client import get_supabase_client
+from app.core.supabase_client import get_supabase_admin_client
 
 
 def _table_pedidos():
-    sb = get_supabase_client()
+    sb = get_supabase_admin_client()
     return sb.table("pedidos")
 
 
 def _table_detalle_pedidos():
-    sb = get_supabase_client()
+    sb = get_supabase_admin_client()
     return sb.table("detalle_pedido")
 
 
-def get_ventas_diarias(fecha: date | None):
+# Estatus que cuentan como venta real
+ESTATUS_VENTA = ['entregado', 'completado']
+
+
+async def get_ventas_diarias(fecha: date | None):
     try:
         if fecha is None:
             fecha = date.today()
@@ -21,7 +32,14 @@ def get_ventas_diarias(fecha: date | None):
         inicio = datetime.combine(fecha, datetime.min.time())
         fin = inicio + timedelta(days=1)
 
-        res = _table_pedidos().select("id,total,fecha_creacion").gte("fecha_creacion", inicio.isoformat()).lt("fecha_creacion", fin.isoformat()).execute()
+        query = _table_pedidos().select("id,total,fecha_creacion,estatus") \
+            .gte("fecha_creacion", inicio.isoformat()) \
+            .lt("fecha_creacion", fin.isoformat())
+
+        # Filtrar solo ventas reales (entregado o completado)
+        query = query.in_("estatus", ESTATUS_VENTA)
+
+        res = query.execute()
         items = res.data or []
         total = sum(item.get("total", 0) for item in items)
         return {"fecha": fecha.isoformat(), "total": total, "ventas": items}
@@ -30,7 +48,7 @@ def get_ventas_diarias(fecha: date | None):
         raise HTTPException(status_code=500, detail=f"Error en ventas diarias: {e}")
 
 
-def get_ventas_semanales(fecha_inicio: date | None, fecha_fin: date | None):
+async def get_ventas_semanales(fecha_inicio: date | None, fecha_fin: date | None):
     try:
         if fecha_inicio is None and fecha_fin is None:
             hoy = date.today()
@@ -42,7 +60,14 @@ def get_ventas_semanales(fecha_inicio: date | None, fecha_fin: date | None):
         inicio = datetime.combine(fecha_inicio, datetime.min.time())
         fin = datetime.combine(fecha_fin + timedelta(days=1), datetime.min.time())
 
-        res = _table_pedidos().select("id,total,fecha_creacion").gte("fecha_creacion", inicio.isoformat()).lt("fecha_creacion", fin.isoformat()).execute()
+        query = _table_pedidos().select("id,total,fecha_creacion,estatus") \
+            .gte("fecha_creacion", inicio.isoformat()) \
+            .lt("fecha_creacion", fin.isoformat())
+
+        # Filtrar solo ventas reales
+        query = query.in_("estatus", ESTATUS_VENTA)
+
+        res = query.execute()
         items = res.data or []
         total = sum(item.get("total", 0) for item in items)
 
@@ -54,7 +79,7 @@ def get_ventas_semanales(fecha_inicio: date | None, fecha_fin: date | None):
         raise HTTPException(status_code=500, detail=f"Error en ventas semanales: {e}")
 
 
-def get_ventas_mensuales(mes: int | None, anio: int | None):
+async def get_ventas_mensuales(mes: int | None, anio: int | None):
     try:
         hoy = date.today()
         if mes is None:
@@ -68,7 +93,14 @@ def get_ventas_mensuales(mes: int | None, anio: int | None):
         else:
             fin = datetime(anio, mes + 1, 1)
 
-        res = _table_pedidos().select("id,total,fecha_creacion").gte("fecha_creacion", inicio.isoformat()).lt("fecha_creacion", fin.isoformat()).execute()
+        query = _table_pedidos().select("id,total,fecha_creacion,estatus") \
+            .gte("fecha_creacion", inicio.isoformat()) \
+            .lt("fecha_creacion", fin.isoformat())
+
+        # Filtrar solo ventas reales
+        query = query.in_("estatus", ESTATUS_VENTA)
+
+        res = query.execute()
         items = res.data or []
         total = sum(item.get("total", 0) for item in items)
 
@@ -78,7 +110,7 @@ def get_ventas_mensuales(mes: int | None, anio: int | None):
         raise HTTPException(status_code=500, detail=f"Error en ventas mensuales: {e}")
 
 
-def get_productos_mas_vendidos(limit: int = 10):
+async def get_productos_mas_vendidos(limit: int = 10):
     try:
         detalle = _table_detalle_pedidos().select("id_producto,cantidad").execute()
         if not detalle.data:
