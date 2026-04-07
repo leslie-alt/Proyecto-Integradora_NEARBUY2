@@ -29,6 +29,7 @@ def api_delete_perfil(perfil_id: UUID):
 def api_update_perfil(perfil_id: UUID, body: perfilUpdate, credentials: HTTPAuthorizationCredentials = Depends(security)):
     return update_perfil(perfil_id, body.model_dump(exclude_unset=True, by_alias=False), credentials.credentials)
 
-@router.patch("/perfil/{perfil_id}/rol", response_model=perfilOut, name="cambiar_rol_usuario")
-def api_change_user_role(perfil_id: UUID, rol: str = Query(..., min_length=3, max_length=50), credentials: HTTPAuthorizationCredentials = Depends(security)):
-    return update_perfil(perfil_id, {"rol": rol}, credentials.credentials)
+
+@router.patch("/perfil/{perfil_id}", response_model=perfilOut, name="actualizar_perfil_parcial")
+def api_patch_perfil(perfil_id: UUID, body: perfilUpdate, credentials: HTTPAuthorizationCredentials = Depends(security)):
+    return update_perfil(perfil_id, body.model_dump(exclude_unset=True, by_alias=False), credentials.credentials)

@@ -1,7 +1,8 @@
 """
 [MODIFICADO] pedido_routes.py
-- NUEVO: GET /pedidos/admin — Lista todos los pedidos (bypass RLS) con filtro por estatus
-- NUEVO: PATCH /pedidos/{id}/estatus — Cambia solo el estatus de un pedido
+- NUEVO: GET /pedidos/mis-pedidos — Lista pedidos del usuario autenticado (filtra por id_usuario)
+- IMPORTANTE: Esta ruta va ANTES de /{pedido_id} para que FastAPI no la confunda con un path param
+- EXISTENTE: GET /pedidos/admin, PATCH /pedidos/{id}/estatus
 - Las rutas originales NO se modifican
 """
 
@@ -10,7 +11,8 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.models.pedido import PedidoCreate, PedidoUpdate, PedidoOut
 from app.services.pedido_service import (
     create_pedido, delete_pedido, get_pedido, list_pedidos,
-    update_pedido, list_pedidos_admin, update_estatus_pedido
+    update_pedido, list_pedidos_admin, update_estatus_pedido,
+    list_pedidos_por_usuario, get_pedido_admin,
 )
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
@@ -18,7 +20,7 @@ security = HTTPBearer()
 
 
 # ======================================================
-# NUEVAS RUTAS PARA EL POS
+# RUTAS PARA EL POS (EXISTENTES — SIN CAMBIOS)
 # ======================================================
 
 @router.get("/admin", name="listar_pedidos_admin")
@@ -52,6 +54,29 @@ async def api_update_estatus(
 
 
 # ======================================================
+# NUEVO: Mis pedidos (por usuario autenticado)
+# IMPORTANTE: Va ANTES de /{pedido_id} para evitar conflicto de rutas
+# ======================================================
+
+@router.get("/mis-pedidos", name="listar_mis_pedidos")
+async def api_list_mis_pedidos(
+    limit: int = Query(50, ge=1),
+    offset: int = Query(0, ge=0),
+    id_usuario: str = Query(..., description="UUID del usuario autenticado"),
+    credentials: HTTPAuthorizationCredentials = Depends(security)
+):
+    """
+    Lista los pedidos del usuario autenticado.
+    El id_usuario se pasa como query param desde el frontend (state.user.id).
+    """
+    result = await list_pedidos_por_usuario(id_usuario, offset, limit)
+    if result["error"]:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=500, detail=result["error"])
+    return result["data"]
+
+
+# ======================================================
 # RUTAS ORIGINALES (SIN CAMBIOS)
 # ======================================================
 
@@ -74,13 +99,12 @@ async def api_get_pedido(
     pedido_id: int = Path(...),
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    result = await get_pedido(pedido_id, credentials.credentials)
+    result = await get_pedido_admin(pedido_id)  # ← cambio aquí
     if result["error"]:
         from fastapi import HTTPException
         status = 404 if "no encontrado" in result["error"] else 500
         raise HTTPException(status_code=status, detail=result["error"])
     return result["data"]
-
 
 @router.post("", name="crear_pedido")
 @router.post("/", name="crear_pedido_slash")

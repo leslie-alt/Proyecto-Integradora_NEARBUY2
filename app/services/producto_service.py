@@ -53,7 +53,6 @@ async def get_producto(producto_id: int):
 
 
 async def create_producto(datos: dict, jwt: str = None):
-    """FIX: Usa admin client. jwt se mantiene por compatibilidad."""
     try:
         if not datos:
             return {"data": None, "error": "Error al crear el producto: datos vacíos"}
@@ -61,6 +60,8 @@ async def create_producto(datos: dict, jwt: str = None):
         res = _table_write().insert(datos).execute()
         return {"data": res.data[0] if res.data else None, "error": None}
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         return {"data": None, "error": f"Error al crear el producto: {str(e)}"}
 
 

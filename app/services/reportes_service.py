@@ -112,23 +112,30 @@ async def get_ventas_mensuales(mes: int | None, anio: int | None):
 
 async def get_productos_mas_vendidos(limit: int = 10):
     try:
-        detalle = _table_detalle_pedidos().select("id_producto,cantidad").execute()
+        # JOIN detalle_pedido → pedidos, filtrar solo ventas reales
+        detalle = _table_detalle_pedidos() \
+            .select("id_producto, cantidad, pedidos!inner(estatus)") \
+            .in_("pedidos.estatus", ESTATUS_VENTA) \
+            .execute()
+
         if not detalle.data:
-            return []
+            return {"limit": limit, "productos": []}
 
         agregados = {}
         for item in detalle.data:
+            # Solo contar si el pedido asociado tiene estatus válido
+            pedido = item.get("pedidos") or {}
+            if pedido.get("estatus") not in ESTATUS_VENTA:
+                continue
             producto_id = item.get("id_producto")
             cantidad = item.get("cantidad", 0) or 0
             agregados[producto_id] = agregados.get(producto_id, 0) + cantidad
 
         top = sorted(agregados.items(), key=lambda x: x[1], reverse=True)[:limit]
-
         productos = [
             {"id_producto": pid, "cantidad_vendida": cantidad}
             for pid, cantidad in top
         ]
-
         return {"limit": limit, "productos": productos}
 
     except Exception as e:
