@@ -19,8 +19,11 @@ def healthcheck() -> dict[str, str]:
 
 app.add_middleware(
     CORSMiddleware,
-    #allow_origins = config.allowed_origins
-    allow_origins=["*"], # Permitimos temporalmente todos los orígenes para solucionar el error de CORS
+    allow_origins=[
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+        "https://nearbuy-frontend-6a1j.onrender.com",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
