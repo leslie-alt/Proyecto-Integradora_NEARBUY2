@@ -220,6 +220,9 @@ class NearBuyRecommender:
                     "razon": razones.get(metodo, "Recomendación general")
                 }
 
+        if recomendacion:
+            recomendacion = self._limpiar_nan([recomendacion])[0]
+
         return {
             "busqueda": busqueda,
             "producto_encontrado": nombre_encontrado,
