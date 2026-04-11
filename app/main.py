@@ -6,6 +6,9 @@ from starlette.types import ExceptionHandler
 from typing import cast
 from app.core.config import config
 from fastapi.middleware.cors import CORSMiddleware
+from app.routes import ia_routes
+
+
 
 app = FastAPI()
 
@@ -31,6 +34,8 @@ app.include_router(pedido_routes.router)
 app.include_router(perfil_routes.router)
 app.include_router(detalle_pedido.router)
 app.include_router(reportes_routes.router)
+app.include_router(ia_routes.router)
+
             # registrar el manejador de excepciones personalizado
 app.add_exception_handler(
     RequestValidationError,

@@ -98,3 +98,41 @@ def register_new_user(datos_perfil: dict):
         if "already registered" in error_msg:
             raise HTTPException(status_code=400, detail="Este nombre de usuario ya está registrado.")
         raise HTTPException(status_code=500, detail=f"Error en registro: {str(e)}")
+    
+def delete_user(user_id: str):
+    try:
+        sb_admin = get_supabase_admin_client()
+        
+        print(f"[DELETE] Iniciando borrado de {user_id}")
+        
+        # 1. Desvincular empleado
+        r1 = sb_admin.table("pedidos").update({"id_empleado_preparador": None}).eq("id_empleado_preparador", user_id).execute()
+        print(f"[DELETE] Desvinculado preparador: {len(r1.data)} pedidos")
+        r2 = sb_admin.table("pedidos").update({"id_empleado_entrega": None}).eq("id_empleado_entrega", user_id).execute()
+        print(f"[DELETE] Desvinculado entrega: {len(r2.data)} pedidos")
+        
+        # 2. Borrar pedidos como cliente
+        pedidos_cliente = sb_admin.table("pedidos").select("id").eq("id_usuario", user_id).execute()
+        print(f"[DELETE] Pedidos como cliente: {len(pedidos_cliente.data)}")
+        if pedidos_cliente.data:
+            ids_pedidos = [p["id"] for p in pedidos_cliente.data]
+            r3 = sb_admin.table("detalle_pedido").delete().in_("id_pedido", ids_pedidos).execute()
+            print(f"[DELETE] Detalles borrados: {len(r3.data)}")
+            r4 = sb_admin.table("pedidos").delete().eq("id_usuario", user_id).execute()
+            print(f"[DELETE] Pedidos borrados: {len(r4.data)}")
+        
+        # 3. Borrar perfil
+        r5 = sb_admin.table("perfiles").delete().eq("id", user_id).execute()
+        print(f"[DELETE] Perfil borrado: {len(r5.data)}")
+        
+        # 4. Borrar de auth
+        try:
+            sb_admin.rpc("delete_auth_user", {"user_id": user_id}).execute()
+            print(f"[DELETE] Auth borrado OK (via RPC)")
+        except Exception as auth_err:
+            print(f"[DELETE] Auth error: {auth_err}")
+        
+        return {"mensaje": "Usuario eliminado completamente"}
+    except Exception as e:
+        print(f"[DELETE ERROR] {type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail=f"Error al eliminar usuario: {str(e)}")
