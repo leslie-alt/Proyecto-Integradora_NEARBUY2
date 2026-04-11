@@ -17,3 +17,5 @@ pytest>=7.4
 pytest-asyncio>=0.23
 httpx>=0.26
 python-jose[cryptography]
+
+pandas>=2.0
