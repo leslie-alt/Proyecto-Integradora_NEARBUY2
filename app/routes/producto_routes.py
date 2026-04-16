@@ -1,5 +1,4 @@
-
-from fastapi import APIRouter, Path, Query, Depends, Body
+from fastapi import APIRouter, Path, Query, Depends, Body, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.models.producto import ProductoCreate, ProductoUpdate, ProductoOut
 from app.services.producto_service import (
@@ -19,7 +18,6 @@ async def listar_productos(
 ):
     result = await list_producto(offset, limit, categoria_id)
     if result["error"]:
-        from fastapi import HTTPException
         raise HTTPException(status_code=500, detail=result["error"])
     return result["data"]
 
@@ -28,7 +26,6 @@ async def listar_productos(
 async def api_get_product(product_id: int = Path(...)):
     result = await get_producto(product_id)
     if result["error"]:
-        from fastapi import HTTPException
         status = 404 if "no encontrado" in result["error"] else 500
         raise HTTPException(status_code=status, detail=result["error"])
     return result["data"]
@@ -39,10 +36,8 @@ async def api_create_product(
     body: ProductoCreate,
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    # FIX: Ahora pasamos el JWT al service
-    result = await create_producto(body.model_dump(), credentials.credentials)
+    result = await create_producto(body.model_dump())
     if result["error"]:
-        from fastapi import HTTPException
         raise HTTPException(status_code=500, detail=result["error"])
     return result["data"]
 
@@ -52,10 +47,8 @@ async def api_delete_product(
     product_id: int,
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    # FIX: Ahora pasamos el JWT al service
-    result = await delete_producto(product_id, credentials.credentials)
+    result = await delete_producto(product_id)
     if result["error"]:
-        from fastapi import HTTPException
         status = 404 if "no encontrado" in result["error"] else 500
         raise HTTPException(status_code=status, detail=result["error"])
     return result["data"]
@@ -67,10 +60,8 @@ async def api_update_product(
     body: ProductoUpdate,
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    # FIX: Ahora pasamos el JWT al service y usamos ProductoUpdate (no Create)
-    result = await update_producto(product_id, body.model_dump(exclude_unset=True), credentials.credentials)
+    result = await update_producto(product_id, body.model_dump(exclude_unset=True))
     if result["error"]:
-        from fastapi import HTTPException
         status = 404 if "no encontrado" in result["error"] else 500
         raise HTTPException(status_code=status, detail=result["error"])
     return result["data"]
@@ -82,14 +73,8 @@ async def api_update_stock(
     cantidad: int = Body(..., embed=True),
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    """
-    NUEVO: Incrementa o decrementa el stock de un producto.
-    Body: { "cantidad": -2 }  → resta 2 unidades
-    Body: { "cantidad": 5 }   → suma 5 unidades
-    """
-    result = await update_stock_producto(product_id, cantidad, credentials.credentials)
+    result = await update_stock_producto(product_id, cantidad)
     if result["error"]:
-        from fastapi import HTTPException
         status = 400 if "insuficiente" in result["error"] else 500
         raise HTTPException(status_code=status, detail=result["error"])
     return result["data"]
