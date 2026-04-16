@@ -24,14 +24,13 @@ async def obtener_categoria(categoria_id: int = Path(...)):
     return result["data"]
 
 @router.post("", name="crear categoria")
-
 async def crear_categoria(body: categoriaCreate, credentials: HTTPAuthorizationCredentials = Depends(security)):
-    return await create_categoria(body.model_dump(), credentials.credentials)
+    return await create_categoria(body.model_dump())
 
 @router.delete("/{categoria_id}", name="eliminar categoria")
 async def eliminar_categoria(categoria_id: int = Path(...), credentials: HTTPAuthorizationCredentials = Depends(security)):
-    return await delete_categoria(categoria_id, credentials.credentials)
+    return await delete_categoria(categoria_id)
 
 @router.put("/{categoria_id}", name="actualizar categoria")
 async def actualizar_categoria(categoria_id: int = Path(...), body: categoriaUpdate = None, credentials: HTTPAuthorizationCredentials = Depends(security)):
-    return await update_categoria(categoria_id, body.model_dump(exclude_unset=True), credentials.credentials)
+    return await update_categoria(categoria_id, body.model_dump(exclude_unset=True))
