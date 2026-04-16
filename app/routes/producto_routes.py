@@ -13,7 +13,7 @@ security = HTTPBearer()
 
 @router.get("", name="listar_productos")
 async def listar_productos(
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(50, ge=1, le=5000),
     offset: int = Query(0, ge=0),
     categoria_id: int = Query(None)
 ):
