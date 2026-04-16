@@ -1,20 +1,7 @@
-"""
-[MODIFICADO] producto_service.py
-- FIX: Escritura (create, update, delete, update_stock) usa admin client (service_role_key)
-       en vez de get_supabase_client_for_user(jwt) que fallaba porque el JWT
-       que envía el frontend es el propio de la app, no el de Supabase Auth.
-- La autenticación ya se valida en la capa de routes con Depends(security).
-- Lectura sigue siendo pública con anon key.
-- NUEVO: update_stock_producto para decrementar/incrementar stock.
-- Los parámetros jwt se mantienen en la firma por compatibilidad con las routes.
-"""
 
-from uuid import UUID
-from datetime import date
-from fastapi import HTTPException
+
 from fastapi.encoders import jsonable_encoder
 from app.core.supabase_client import get_supabase_client, get_supabase_admin_client
-from app.core.config import config
 from postgrest import CountMethod
 
 # Lectura pública (anon key)
@@ -52,7 +39,7 @@ async def get_producto(producto_id: int):
         return {"data": None, "error": f"Error al obtener el producto {e}"}
 
 
-async def create_producto(datos: dict, jwt: str = None):
+async def create_producto(datos: dict):
     try:
         if not datos:
             return {"data": None, "error": "Error al crear el producto: datos vacíos"}
@@ -65,8 +52,8 @@ async def create_producto(datos: dict, jwt: str = None):
         return {"data": None, "error": f"Error al crear el producto: {str(e)}"}
 
 
-async def update_producto(producto_id: int, datos: dict, jwt: str = None):
-    """FIX: Usa admin client."""
+async def update_producto(producto_id: int, datos: dict):
+    
     try:
         if not datos:
             return {"data": None, "error": "Error al actualizar el producto: datos vacíos"}
@@ -79,8 +66,8 @@ async def update_producto(producto_id: int, datos: dict, jwt: str = None):
         return {"data": None, "error": f"Error al actualizar el producto: {e}"}
 
 
-async def delete_producto(producto_id: int, jwt: str = None):
-    """FIX: Usa admin client."""
+async def delete_producto(producto_id: int):
+    
     try:
         res = _table_write().delete().eq("id", str(producto_id)).execute()
         if not res.data:
@@ -90,13 +77,8 @@ async def delete_producto(producto_id: int, jwt: str = None):
         return {"data": None, "error": f"Error al eliminar el producto: {e}"}
 
 
-async def update_stock_producto(producto_id: int, cantidad: int, jwt: str = None):
-    """
-    NUEVO: Actualiza el stock de un producto sumando/restando la cantidad indicada.
-    cantidad positiva = incrementar, negativa = decrementar.
-    Valida que el stock resultante no sea negativo.
-    Usa admin client.
-    """
+async def update_stock_producto(producto_id: int, cantidad: int):
+  
     try:
         # Primero obtenemos el stock actual
         res_actual = _table().select("stock").eq("id", str(producto_id)).execute()

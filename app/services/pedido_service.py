@@ -1,14 +1,5 @@
-"""
-[MODIFICADO] pedido_service.py
-- NUEVO: list_pedidos_por_usuario — filtra pedidos por id_usuario
-- EXISTENTE: list_pedidos_admin con filtro por estatus
-- EXISTENTE: update_estatus_pedido
-- El resto de funciones NO se modifican
-"""
 
-from uuid import UUID
-from datetime import date
-from fastapi import HTTPException
+
 from fastapi.encoders import jsonable_encoder
 from postgrest import CountMethod
 from app.core.supabase_client import get_supabase_admin_client
@@ -20,7 +11,7 @@ def _table_admin():
 
 
 # ======================================================
-# NUEVO: Listar pedidos por usuario (para "Mis Pedidos")
+# Listar pedidos por usuario (para "Mis Pedidos")
 # ======================================================
 async def list_pedidos_por_usuario(id_usuario: str, skip: int = 0, limit: int = 100):
     """Filtra pedidos por id_usuario. Usa admin client."""
@@ -38,11 +29,8 @@ async def list_pedidos_por_usuario(id_usuario: str, skip: int = 0, limit: int = 
         return {"data": None, "error": f"Error al listar pedidos del usuario: {e}"}
 
 
-# ======================================================
-# FUNCIONES EXISTENTES (SIN CAMBIOS)
-# ======================================================
 
-async def list_pedidos(jwt: str = None, skip: int = 0, limit: int = 100):
+async def list_pedidos(skip: int = 0, limit: int = 100):
     try:
         res = _table_admin().select("*", count=CountMethod.exact).range(skip, skip + limit - 1).execute()
         return {"data": {"items": res.data or [], "total": res.count or 0}, "error": None}
@@ -50,11 +38,12 @@ async def list_pedidos(jwt: str = None, skip: int = 0, limit: int = 100):
         return {"data": None, "error": f"Error al mostrar los registros {e}"}
 
 
+
 async def list_pedidos_admin(skip: int = 0, limit: int = 100, estatus: str = None):
     try:
         query = _table_admin().select(
-        "*, perfiles!pedidos_id_usuario_fkey(id, nombre_usuario, telefono)",
-        count=CountMethod.exact
+            "id, total, estatus, fecha_creacion, perfiles!pedidos_id_usuario_fkey(nombre_usuario, telefono)",
+            count=CountMethod.exact
         )
         if estatus:
             query = query.eq("estatus", estatus)
@@ -68,15 +57,13 @@ async def list_pedidos_admin(skip: int = 0, limit: int = 100, estatus: str = Non
             items.append(p)
 
         return {"data": {"items": items, "total": res.count or 0}, "error": None}
-    #except Exception as e:
-     #   return {"data": None, "error": f"Error al mostrar los registros {e}"}
     except Exception as e:
         import traceback
         traceback.print_exc()
         return {"data": None, "error": f"Error al mostrar los registros {e}"}
 
 
-async def get_pedido(pedido_id: int, jwt: str = None):
+async def get_pedido(pedido_id: int):
     try:
         res = _table_admin().select("*").eq("id", str(pedido_id)).execute()
         if not res.data:
@@ -101,7 +88,7 @@ async def get_pedido_admin(pedido_id: int):
     except Exception as e:
         return {"data": None, "error": f"Error al obtener el pedido {e}"}
 
-async def create_pedido(datos: dict, jwt: str = None):
+async def create_pedido(datos: dict):
     try:
         if not datos:
             return {"data": None, "error": "Error al crear el pedido: datos vacíos"}
@@ -112,7 +99,7 @@ async def create_pedido(datos: dict, jwt: str = None):
         return {"data": None, "error": f"Error al crear el pedido {e}"}
 
 
-async def update_pedido(pedido_id: int, datos: dict, jwt: str = None):
+async def update_pedido(pedido_id: int, datos: dict):
     try:
         if not datos:
             return {"data": None, "error": "Error al actualizar el pedido: datos vacíos"}
@@ -138,7 +125,7 @@ async def update_estatus_pedido(pedido_id: int, estatus: str):
         return {"data": None, "error": f"Error al actualizar estatus del pedido {e}"}
 
 
-async def delete_pedido(pedido_id: int, jwt: str = None):
+async def delete_pedido(pedido_id: int):
     try:
         res = _table_admin().delete().eq("id", str(pedido_id)).execute()
         if not res.data:

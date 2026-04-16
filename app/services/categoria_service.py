@@ -1,14 +1,4 @@
-"""
-[MODIFICADO] categoria_service.py
-- FIX: Escritura (create, update, delete) ahora usa admin client (service_role_key)
-       en vez de get_supabase_client_for_user(jwt) que fallaba porque el JWT
-       que envía el frontend es el propio de la app, no el de Supabase Auth.
-- La autenticación ya se valida en la capa de routes con Depends(security).
-- Lectura sigue siendo pública con anon key.
-"""
 
-from uuid import UUID
-from datetime import date
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from postgrest import CountMethod
@@ -41,7 +31,7 @@ async def get_categoria(categoria_id: int):
     except Exception as e:
         return {"data": None, "error": f"Error al obtener la categoria: {e}"}
 
-async def create_categoria(datos: dict, jwt: str = None):
+async def create_categoria(datos: dict):
     """FIX: Usa admin client. El parámetro jwt se mantiene por compatibilidad con las routes."""
     try:
         if not datos:
@@ -56,8 +46,8 @@ async def create_categoria(datos: dict, jwt: str = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al crear la categoría: {str(e)}")
 
-async def update_categoria(categoria_id: int, datos: dict, jwt: str = None):
-    """FIX: Usa admin client."""
+async def update_categoria(categoria_id: int, datos: dict):
+    
     try:
         if not datos:
             raise HTTPException(status_code=500, detail="Error al actualizar la categoria")
@@ -71,8 +61,8 @@ async def update_categoria(categoria_id: int, datos: dict, jwt: str = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al actualizar la categoria")
 
-async def delete_categoria(categoria_id: int, jwt: str = None):
-    """FIX: Usa admin client."""
+async def delete_categoria(categoria_id: int):
+    
     try:
         res = _table_write().delete().eq("id", str(categoria_id)).execute()
         if not res.data:
