@@ -136,7 +136,7 @@ async def api_update_pedido(
     body: PedidoUpdate,
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    result = await update_pedido(pedido_id, body.model_dump(exclude_unset=True), credentials.credentials)
+    result = await update_pedido(pedido_id, body.model_dump(exclude_unset=True))
     if result["error"]:
         from fastapi import HTTPException
         status = 404 if "no encontrado" in result["error"] else 500
