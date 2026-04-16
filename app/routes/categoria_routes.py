@@ -7,8 +7,7 @@ router = APIRouter(prefix="/categorias", tags=["categorias"])
 security = HTTPBearer()
 
 @router.get("", name="listar categorias")
-@router.get("/", name="listar_categorias_slash")
-async def listar_categorias(limit: int = Query(10, ge=1), offset: int = Query(0, ge=0)):
+async def listar_categorias(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
     result = await list_categoria(offset, limit)
     if result["error"]:
         from fastapi import HTTPException
@@ -25,7 +24,7 @@ async def obtener_categoria(categoria_id: int = Path(...)):
     return result["data"]
 
 @router.post("", name="crear categoria")
-@router.post("/", name="crear_categoria_slash")
+
 async def crear_categoria(body: categoriaCreate, credentials: HTTPAuthorizationCredentials = Depends(security)):
     return await create_categoria(body.model_dump(), credentials.credentials)
 

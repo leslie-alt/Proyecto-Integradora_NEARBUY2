@@ -81,7 +81,6 @@ async def api_list_mis_pedidos(
 # ======================================================
 
 @router.get("", name="Listar_pedidos", response_model=dict)
-@router.get("/", name="listar_pedidos_slash", response_model=dict)
 async def listar_pedidos(
     limit: int = Query(10, ge=1),
     offset: int = Query(0, ge=0),
@@ -107,7 +106,6 @@ async def api_get_pedido(
     return result["data"]
 
 @router.post("", name="crear_pedido")
-@router.post("/", name="crear_pedido_slash")
 async def api_create_pedido(
     body: PedidoCreate,
     credentials: HTTPAuthorizationCredentials = Depends(security)

@@ -39,7 +39,6 @@ async def api_list_detalles_por_pedido(
 # ======================================================
 
 @router.get("", name="listar_detallePedidos")
-@router.get("/", name="listar_detallePedidos_slash")
 async def listar_detalle_pedidos(
     limit: int = Query(10, ge=1),
     offset: int = Query(0, ge=0),
@@ -66,7 +65,6 @@ async def api_obtener_detalle_pedido(
 
 
 @router.post("", name="crear_detalle_pedido")
-@router.post("/", name="crear_detalle_pedido_slash")
 async def api_crear_detalle_pedido(
     body: detalle_pedidoCreate,
     credentials: HTTPAuthorizationCredentials = Depends(security)

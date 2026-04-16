@@ -1,21 +1,9 @@
 # vamos a definir el esquema de datos para los Productoos y validaciones 
 
-from pydantic import BaseModel, Field, field_validator
-from datetime import datetime, date
-from uuid import UUID
-from typing import Optional
+from pydantic import BaseModel, Field
+from datetime import datetime
 
 
-def validar_fecha_creacion(value: datetime | None) -> datetime | None:
-    if value is not None:
-        now = datetime.now()
-        if value.tzinfo is not None:
-            value = value.replace(tzinfo=None)
-        if value.date() < now.date():
-            # Permitimos fechas pasadas pero no futuras si fuera el caso, 
-            # o simplemente normalizamos. En este caso ajustamos a la lógica de perfil.
-            pass
-    return value
 
 
 class ProductoCreate(BaseModel):
@@ -30,11 +18,6 @@ class ProductoCreate(BaseModel):
     fecha_creacion: datetime | None = Field(default_factory=datetime.now)
     
 
-    @field_validator("fecha_creacion")
-    @classmethod
-    def validar_fecha_creacion_model(cls, value: datetime | None) -> datetime | None:
-        return validar_fecha_creacion(value)
-
 
 class ProductoUpdate(BaseModel):
     id_categoria: int | None = Field(default=None)
@@ -47,10 +30,7 @@ class ProductoUpdate(BaseModel):
     codigo: str | None = Field(default=None, max_length=50)
     fecha_creacion: datetime | None = Field(default=None)
     
-    @field_validator("fecha_creacion")
-    @classmethod
-    def validar_fecha_creacion_model(cls, value: datetime | None) -> datetime | None:
-        return validar_fecha_creacion(value)
+    
 
 
 class ProductoOut(BaseModel):

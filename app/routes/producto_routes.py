@@ -12,9 +12,8 @@ security = HTTPBearer()
 
 
 @router.get("", name="listar_productos")
-@router.get("/", name="listar_productos_slash")
 async def listar_productos(
-    limit: int = Query(10, ge=1),
+    limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
     categoria_id: int = Query(None)
 ):
@@ -36,7 +35,6 @@ async def api_get_product(product_id: int = Path(...)):
 
 
 @router.post("", response_model=ProductoOut, name="crear_producto")
-@router.post("/", response_model=ProductoOut, name="crear_producto_slash")
 async def api_create_product(
     body: ProductoCreate,
     credentials: HTTPAuthorizationCredentials = Depends(security)

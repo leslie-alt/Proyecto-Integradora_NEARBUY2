@@ -53,7 +53,7 @@ def create_perfil(datos: dict) -> dict:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error al crear el perfil: {e}")
 
 
-def update_perfil(perfil_id: UUID, datos: dict, jwt: str) -> dict:
+def update_perfil(perfil_id: UUID, datos: dict) -> dict:
     try:
         payload = {key: value for key, value in jsonable_encoder(datos).items() if value is not None and key != "id"}
         if not payload:

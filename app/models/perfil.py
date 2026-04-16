@@ -1,18 +1,8 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
-
-def validar_fecha_registro(value: datetime | None) -> datetime | None:
-    if value is not None:
-        # Aseguramos que ambas fechas sean 'naive' (sin zona horaria) para poder compararlas
-        now = datetime.now()
-        if value.tzinfo is not None:
-            value = value.replace(tzinfo=None)
-        if value > now:
-            raise ValueError("La fecha de registro no puede ser mayor a la fecha actual.")
-    return value
 
 
 class PerfilBase(BaseModel):
@@ -32,11 +22,6 @@ class perfilCreate(PerfilBase):
         serialization_alias="contrasena"
     )
 
-    @field_validator("fecha_registro")
-    @classmethod
-    def validar_fecha_registro_model(cls, value: datetime | None) -> datetime | None:
-        return validar_fecha_registro(value)
-
 
 class perfilUpdate(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
@@ -49,10 +34,7 @@ class perfilUpdate(BaseModel):
     rol: str | None = Field(default=None, min_length=3, max_length=50)
     contrasena: str | None = Field(default=None, min_length=6, validation_alias="contraseña", serialization_alias="contrasena")
 
-    @field_validator("fecha_registro")
-    @classmethod
-    def validar_fecha_registro_model(cls, value: datetime | None) -> datetime | None:
-        return validar_fecha_registro(value)
+    
 
 
 class perfilOut(PerfilBase):
